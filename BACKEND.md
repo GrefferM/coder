@@ -172,7 +172,8 @@ The modules are flat, one responsibility each, and none of them nests inside ano
   and a restart all pass it.
 - **How `McpClient` holds a server.** A local server named in the project file is started as a
   process of its own — the run line split into a program and its arguments, quotes honoured, no
-  shell between — shaken hands with, and asked what functions it hands over; the list is asked every
+  shell between, the program found by the process's `PATH`, which the installed app takes from the
+  person's shell as it starts (`FRONTEND.md`) — shaken hands with, and asked what functions it hands over; the list is asked every
   time and written nowhere. A server is held open by its id alone, so it is started once however
   often it is asked, and letting it go ends the process; a server that falls lets go of its own
   place, so the next ask starts it afresh rather than failing for a reason nobody can see, and the

@@ -15,7 +15,10 @@ different cost and capability to each one, and granting each the tools it may ca
 - Each agent calls only the tools granted to it: functions of MCP servers, local or remote, the
   project's declared commands, system commands and other agents. A local server's run line starts
   only once this machine has agreed to it, word for word, so opening somebody else's project runs
-  nothing it wrote.
+  nothing it wrote. The installed app takes the `PATH` of the person's own shell as it starts, so a
+  line written as in a terminal — `npx`, `uvx` — finds its program.
+- A schedule puts one task to one agent every N minutes while the project stands open; each tick is a
+  run of its own in the history.
 - A question can be spoken: the microphone under the field records it, macOS itself (free, and on the
   device for English) or OpenAI, OpenRouter or RunPod OpenAI turns it into words, and they land in the field to be sent by hand. An answer is read aloud in one of the
   OS's own voices.
@@ -51,7 +54,8 @@ MCP TypeScript SDK.
   machine's voice), `mcp` (the servers and what they hand over), `commands` (a declared line and what
   it printed), `attachments` (the files sent with a question), `llm` (one turn of an agent, and the only
   place LangChain is imported), `walks` (a conversation's walk along the canvas lines, from the
-  question to the last answer) and `runs` (the record of every run). The registry and the record live in SQLite through TypeORM;
+  question to the last answer), `schedules` (when a schedule's task is put), `widget` (how this machine
+  keeps the desktop widget) and `runs` (the record of every run). The registry and the record live in SQLite through TypeORM;
   `migrations` holds that schema.
 - `src/contracts` — what both halves share: every channel's name, the shape of what travels
   through it, and the pure rules both apply. Neither side reaches into the other for a type.
