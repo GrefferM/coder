@@ -1,4 +1,5 @@
 import { app, dialog } from "electron";
+import * as os from "node:os";
 import * as path from "node:path";
 import {
   registerIpcChannels,
@@ -18,6 +19,7 @@ import {
   AppStage,
   AppWindows,
   SafeStorageCipher,
+  ShellPath,
   SystemShell,
   WindowProjectVoice,
   WindowVoice,
@@ -75,6 +77,20 @@ async function initializeIpc(): Promise<AppStage> {
   return stage;
 }
 
+/**
+ * The installed app is started by the system and holds none of the person's shell, so a command or a local server
+ * would find no program of theirs by name. Not waited for: nothing is run in the moment it takes.
+ */
+function adoptShellPath(): void {
+  if (!app.isPackaged) {
+    return;
+  }
+
+  const shellPath = new ShellPath(os.userInfo().shell, process.env);
+
+  void shellPath.adopt();
+}
+
 /** Sets the Dock icon on macOS; a packaged build takes it from the bundle. */
 function applyDockIcon(): void {
   app.dock?.setIcon(APP_ICON_PATH);
@@ -88,6 +104,8 @@ function failToStart(failure: unknown): void {
 app
   .whenReady()
   .then(async () => {
+    adoptShellPath();
+
     const stage = await initializeIpc();
 
     applyDockIcon();

@@ -422,9 +422,17 @@ The Electron shell and its renderer — `src/app`. Project-wide rules live in
 - `src/app/services/` holds the main process's own collaborators: `SafeStorageCipher`, which hands
   `secrets` the OS keychain; `WindowVoice`, `WindowProjectVoice` and `WindowWalkVoice`, through
   which a module says something to the window without knowing there is one, and `QuietVoice`, which
-  says it to nobody, for the command line; and `SystemShell`, wrapping Electron's folder chooser,
-  file-manager reveal and the system's page of who may use the microphone. They live here rather than in a module because each is Electron's to do, and
-  `src/modules` stays free of Electron.
+  says it to nobody, for the command line; `SystemShell`, wrapping Electron's folder chooser,
+  file-manager reveal and the system's page of who may use the microphone; and `ShellPath`, which
+  puts the `PATH` of the person's login shell over the process's own. They live here rather than in a
+  module because each is the app's to do as an app — Electron's calls, and the installed app's start
+  — and `src/modules` stays free of Electron.
+- **The installed app takes the `PATH` of the person's shell as it starts.** A process the system
+  starts is handed only the system's own folders, so a command or a local server written as in a
+  terminal — `npx`, `uvx`, `node` — would be found by nobody. `main.ts` asks the login shell once,
+  as a login and interactive one, and does not wait for the answer; a shell that fails or says
+  nothing leaves the `PATH` as it was. Only the packaged app asks: `npm run dev:app` and
+  `npm run agent` are started from a shell and hold its `PATH` already.
 - `assets/icon.png` is the app icon — `main.ts` points both the window's `icon` option and the macOS
   Dock icon (`app.dock?.setIcon`) at it.
 
