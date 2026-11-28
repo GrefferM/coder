@@ -8,6 +8,8 @@ export interface ServerSection {
   form: ServerFormValues | null;
   /** What this machine holds for the open server, and what was typed this time. */
   held: McpSecretsHeld;
+  /** By server id, how many times its values were written here under a declaration left as it stood. */
+  revalued: Record<string, number>;
   secrets: Record<string, string>;
   editSecret: (name: string, value: string) => void;
   isDirty: boolean;

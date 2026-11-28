@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef } from "react";
 import { declaredServer } from "../../logic";
 import { deletedServerLabel } from "../../words";
-import { closeServer, consentServer, dropServer, saveServerEnvValue, sweepServerKeys } from "../../api";
+import {
+  closeServer,
+  consentServer,
+  dropServer,
+  saveServerEnvValue,
+  saveServerToken,
+  sweepServerKeys,
+} from "../../api";
 import { UNDO_STANDS_MS, WRITE_SERVER_LABEL } from "../../../project";
 import type { OpenProject, ProjectMcpServer } from "../../../../interfaces";
 import type { ProjectWrite } from "../../../project";
@@ -27,7 +34,7 @@ export function useServerWrites(project: OpenProject, write: ProjectWrite): Serv
 
   /** Writes a declared server, changed in place or declared for the first time. */
   const saveServer = useCallback(
-    async (serverId: string | null, values: ServerFormValues) => {
+    async (serverId: string | null, values: ServerFormValues, secrets: Record<string, string>) => {
       const existing = project.config.servers.find((server) => server.id === serverId);
       const written = declaredServer(values);
       const id = existing?.id ?? crypto.randomUUID();
@@ -41,6 +48,16 @@ export function useServerWrites(project: OpenProject, write: ProjectWrite): Serv
         (existing?.env ?? [])
           .filter((name) => !written.env.includes(name))
           .map((name) => saveServerEnvValue(id, name, "")),
+      );
+      /**
+       * This machine first, then the file: a server the file's change raises afresh starts with the values standing.
+       * Only touched fields are written, an emptied one included (it removes the value from this machine); untouched
+       * fields survive a save.
+       */
+      await Promise.all(
+        Object.entries(secrets)
+          .filter(([name]) => name === "" || written.env.includes(name))
+          .map(([name, value]) => (name === "" ? saveServerToken(id, value) : saveServerEnvValue(id, name, value))),
       );
 
       // A line written by hand in the form is agreed to: the person wrote it.

@@ -1259,6 +1259,9 @@ consent lives on this machine and is keyed by the line itself: a line changed in
 about again, and a server declared or changed in the form (36c) is agreed to as it is saved, since
 the person wrote that line. A server raised in this session and then changed in the file is let go
 and asked afresh — refused, so it falls back to «ФУНКЦІЇ НЕВІДОМІ»; one never raised is left alone.
+A server already asked whose token or values are written in the form is let go and asked afresh as
+well, with the clock of 36d: its process holds the ones it started with, and a row saying a value is
+missing would otherwise say so after the value was written.
 A turn whose agent was granted a function of a local server this machine has not agreed to does not
 begin: it is a card of the 4e family, «ХІД НЕ ПОЧАВСЯ», saying «‹сервер› ще не запускали на цій
 машині — його рядок запуску чекає вашої згоди.», with «ПОКАЗАТИ, ЩО ЗАПУСТИТЬСЯ», which opens that

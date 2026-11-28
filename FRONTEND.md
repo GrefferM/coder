@@ -90,7 +90,8 @@ The Electron shell and its renderer — `src/app`. Project-wide rules live in
   snapshot), the write's note and the standing offers — and each subject writes through its own hook
   over it (`useAgentWrites`, `useLinkWrites`, `useModelWrites`, `useCommandWrites`,
   `usePromptWrites`, `useServerWrites`, `useScheduleWrites`), which lives in that subject and knows its
-  own form shapes.
+  own form shapes. `useServerWrites` writes what was typed for this machine — a token, a variable's
+  value — before the file, so a server the file's change raises afresh starts with them standing.
   A subject's page-held marks live in that subject's own `features/<subject>/hooks/`. The page's own
   `hooks/` holds the seven that are the page's and nobody's:
   - `useProjectActions` — the writer and the subjects' writes composed into the one object the page
@@ -113,9 +114,12 @@ The Electron shell and its renderer — `src/app`. Project-wide rules live in
     canvas so a rename moves the sphere's label as the keystrokes land; `useAgentClipboard`, the app's
     copy and the mark on one just put down; `useModelSection`, `usePromptSection`, `useCommandSection`
     and `useServerSection`, each catalogue's open, edited and asked-about ids with the derived lists
-    its overlays show; `useServers`, what each declared server said when it was last asked, held while
+    its overlays show — `useServerSection` also counts, by server id, each writing of values under a
+    declaration left as it stood (`revalued`), since such a save changes nothing in the file;
+    `useServers`, what each declared server said when it was last asked, held while
     the project stands open and written nowhere — a remote server asked as the project opens, a local
-    one only once a person raises it, and a look refused for want of consent (`isConsentMissing`) held
+    one only once a person raises it, one already asked let go and asked afresh when it is redeclared
+    or `revalued`, and a look refused for want of consent (`isConsentMissing`) held
     as no look at all; its `stop` («ЗУПИНИТИ», a standing local server's row) lets the process go and
     forgets that the server was raised, so a change of its line starts nothing; `useServerConsent`,
     the window of 36k: which server it stands over, by id, and «ЗАПУСТИТИ» asking `mcp:consented`

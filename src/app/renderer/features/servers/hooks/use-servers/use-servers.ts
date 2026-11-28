@@ -8,9 +8,14 @@ import type { ServersState } from "./interfaces";
 /**
  * Every declared server, asked what it hands over. The answer is held only while the project is open, never written
  * down. A remote server is asked once when the project names it; a local one is started by nobody but a person, so it
- * stands unknown until «ЗАПУСТИТИ». Either is asked again on request, and when redeclared once it has been asked.
+ * stands unknown until «ЗАПУСТИТИ». Either is asked again on request, and once it has been asked, when it is redeclared
+ * or the values this machine holds for it are written (`revalued`, by server id).
  */
-export function useServers(directory: string, servers: ProjectMcpServer[]): ServersState {
+export function useServers(
+  directory: string,
+  servers: ProjectMcpServer[],
+  revalued: Record<string, number>,
+): ServersState {
   const [looks, setLooks] = useState<Record<string, McpLook>>({});
   // When each ask began, from which the row counts a clock up.
   const [askingSince, setAskingSince] = useState<Record<string, number>>({});
@@ -19,7 +24,7 @@ export function useServers(directory: string, servers: ProjectMcpServer[]): Serv
 
   declared.current = servers;
   /**
-   * Which servers have been asked and how each was reached then; a server whose address or sign-in changed is a
+   * Which servers have been asked and how each stood then; a server whose address, sign-in or values changed is a
    * different server behind the same id, so its old answer is dropped.
    */
   const asked = useRef(new Map<string, string>());
@@ -134,13 +139,13 @@ export function useServers(directory: string, servers: ProjectMcpServer[]): Serv
   // A server the project does not name is forgotten with its answer.
   useEffect(() => {
     const ids = new Set(servers.map((server) => server.id));
-    // Declared anew since it last answered, so its answer is the old server's and is dropped.
+    // Declared anew or given other values since it was asked, so its answer is the old server's and is dropped.
     const redeclared = new Set(
       servers
         .filter((server) => {
           const asFound = asked.current.get(server.id);
 
-          return asFound !== undefined && asFound !== serverReach(server);
+          return asFound !== undefined && asFound !== asAsked(server, revalued);
         })
         .map((server) => server.id),
     );
@@ -158,10 +163,11 @@ export function useServers(directory: string, servers: ProjectMcpServer[]): Serv
       }
     }
 
-    // A remote server is asked when first named; any server already asked is asked afresh when redeclared, since its
-    // process is stale. A local one named for the first time is left alone: opening a project runs nothing.
+    // A remote server is asked when first named; any server already asked is asked afresh when redeclared or given
+    // other values, since its process is stale. A local one named for the first time is left alone: opening a project
+    // runs nothing.
     for (const server of servers) {
-      const reach = serverReach(server);
+      const reach = asAsked(server, revalued);
 
       if (asked.current.get(server.id) === reach) {
         continue;
@@ -181,7 +187,7 @@ export function useServers(directory: string, servers: ProjectMcpServer[]): Serv
         ask(server.id);
       }
     }
-  }, [servers, ask, restart]);
+  }, [servers, revalued, ask, restart]);
 
   return {
     looks,
@@ -192,6 +198,11 @@ export function useServers(directory: string, servers: ProjectMcpServer[]): Serv
     cancel,
     seen,
   };
+}
+
+/** A server as it stands when asked: how it is reached, and which writing of its values on this machine it is under. */
+function asAsked(server: ProjectMcpServer, revalued: Record<string, number>): string {
+  return `${serverReach(server)}\n${revalued[server.id] ?? 0}`;
 }
 
 /** Records the moment an ask begins, for the row's clock. */

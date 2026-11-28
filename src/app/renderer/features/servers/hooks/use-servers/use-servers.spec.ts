@@ -7,6 +7,7 @@ import type { ProjectMcpServer } from "../../../../interfaces";
 import { NO_MCP_CALLS } from "../../../../interfaces";
 
 const DIRECTORY = "/tmp/coder";
+const NOT_REVALUED: Record<string, number> = {};
 
 /** A remote server, the kind asked as the project opens. */
 function aServer(patch: Partial<ProjectMcpServer> = {}): ProjectMcpServer {
@@ -83,7 +84,7 @@ const walk = (asked: { channel: string }[]) =>
 describe("useServers", () => {
   it("asks every server the project names what it hands over, by its id", async () => {
     const asked = machine();
-    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()], NOT_REVALUED));
 
     await waitFor(() => expect(Object.keys(result.current.looks)).toHaveLength(1));
 
@@ -95,7 +96,7 @@ describe("useServers", () => {
   it("starts a server once, however often the project's list is handed over again", async () => {
     const asked = machine();
     const servers = [aServer()];
-    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -113,7 +114,7 @@ describe("useServers", () => {
       name: "github",
     });
     let servers = [aServer()];
-    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -128,7 +129,7 @@ describe("useServers", () => {
   it("forgets what a server said once the project no longer names it", async () => {
     machine();
     let servers = [aServer()];
-    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(Object.keys(result.current.looks)).toHaveLength(1));
 
@@ -140,7 +141,7 @@ describe("useServers", () => {
 
   it("«ЗАПУСТИТИ» lets the server go first, and only then asks it again", async () => {
     const asked = machine();
-    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()], NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -156,7 +157,7 @@ describe("useServers", () => {
     // The id stays but the launch changed: the old process and its refusal must not carry over.
     const asked = machine();
     let servers = [aServer()];
-    const { rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -175,7 +176,7 @@ describe("useServers", () => {
     // A rename does not restart a running server.
     const asked = machine();
     let servers = [aServer()];
-    const { rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -187,6 +188,38 @@ describe("useServers", () => {
     rerender();
 
     expect(walk(asked)).toEqual([LOOK_MCP_SERVER_CHANNEL]);
+  });
+
+  it("lets a server go and asks it afresh once the values this machine holds for it are written", async () => {
+    const asked = machine();
+    const servers = [aServer()];
+    let revalued: Record<string, number> = {};
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, revalued));
+
+    await waitFor(() => expect(looks(asked)).toHaveLength(1));
+
+    revalued = {
+      [aServer().id]: 1,
+    };
+    rerender();
+
+    await waitFor(() => expect(looks(asked)).toHaveLength(2));
+    expect(walk(asked)).toEqual([LOOK_MCP_SERVER_CHANNEL, CLOSE_MCP_SERVER_CHANNEL, LOOK_MCP_SERVER_CHANNEL]);
+  });
+
+  it("leaves a local server nobody raised alone when its values are written", async () => {
+    const asked = machine();
+    const servers = [aLocalServer()];
+    let revalued: Record<string, number> = {};
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, revalued));
+
+    revalued = {
+      [aLocalServer().id]: 1,
+    };
+    rerender();
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(walk(asked)).toEqual([]);
   });
 
   it("«СКАСУВАТИ» lets the process go, stops the waiting and keeps the late answer out", async () => {
@@ -209,7 +242,7 @@ describe("useServers", () => {
       invoke,
     });
 
-    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aServer()], NOT_REVALUED));
 
     await waitFor(() => expect(result.current.askingSince[aServer().id]).toBeTypeOf("number"));
 
@@ -237,7 +270,7 @@ describe("useServers", () => {
     // Keys left owed by an app closed within the undo's thirty seconds are swept here.
     const asked = machine();
     const servers = [aServer()];
-    const { rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     await waitFor(() => expect(looks(asked)).toHaveLength(1));
 
@@ -249,7 +282,7 @@ describe("useServers", () => {
 
   it("says nothing of a server the project never named", async () => {
     const asked = machine();
-    const { result } = renderHook(() => useServers(DIRECTORY, []));
+    const { result } = renderHook(() => useServers(DIRECTORY, [], NOT_REVALUED));
 
     act(() => result.current.look("a server nobody declared"));
 
@@ -279,7 +312,7 @@ describe("useServers", () => {
       invoke,
     });
 
-    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer()], NOT_REVALUED));
 
     act(() => result.current.look(aLocalServer().id));
 
@@ -291,7 +324,7 @@ describe("useServers", () => {
 
   it("starts no local server as the project opens, and asks the remote one beside it", async () => {
     const asked = machine();
-    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer(), aServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer(), aServer()], NOT_REVALUED));
 
     await waitFor(() => expect(Object.keys(result.current.looks)).toEqual([aServer().id]));
 
@@ -302,7 +335,7 @@ describe("useServers", () => {
   it("leaves a local server nobody raised alone when its line changes in the file", async () => {
     const asked = machine();
     let servers = [aLocalServer()];
-    const { rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     servers = [
       aLocalServer({
@@ -318,7 +351,7 @@ describe("useServers", () => {
   it("asks a local server once a person raised it, and afresh when its line changes after that", async () => {
     const asked = machine();
     let servers = [aLocalServer()];
-    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     act(() => result.current.restart(aLocalServer().id));
 
@@ -342,7 +375,7 @@ describe("useServers", () => {
 
   it("«ЗУПИНИТИ» lets a standing server go and leaves its row unknown", async () => {
     const asked = machine();
-    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer()]));
+    const { result } = renderHook(() => useServers(DIRECTORY, [aLocalServer()], NOT_REVALUED));
 
     act(() => result.current.restart(aLocalServer().id));
 
@@ -358,7 +391,7 @@ describe("useServers", () => {
   it("starts nothing for a stopped server when its line then changes in the file", async () => {
     const asked = machine();
     let servers = [aLocalServer()];
-    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers));
+    const { result, rerender } = renderHook(() => useServers(DIRECTORY, servers, NOT_REVALUED));
 
     act(() => result.current.restart(aLocalServer().id));
 

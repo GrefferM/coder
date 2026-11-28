@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { nameTaken } from "../../../../logic";
 import { NAME_TAKEN_COMMAND_NOTE } from "../../../../constants";
 import { NOTHING_HELD } from "../../constants";
-import { saveServerEnvValue, saveServerToken, serverSecretsHeld } from "../../api";
-import { serverBlocker, serverChanges, serverFormValues } from "../../logic";
+import { serverSecretsHeld } from "../../api";
+import { declaredServer, serverBlocker, serverChanges, serverFormValues, serverReach } from "../../logic";
 import type { McpSecretsHeld, OpenProject, UnsavedWork } from "../../../../interfaces";
 import type { ServerBurden, ServerFormValues } from "../../interfaces";
 import type { ServerSection } from "./interfaces";
@@ -17,6 +17,8 @@ export function useServerSection(project: OpenProject, writes: ServerWrites): Se
   // What was typed into the secret fields this time; the token is under the empty key.
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [held, setHeld] = useState<McpSecretsHeld>(NOTHING_HELD);
+  // How many times each server's values were written here under a declaration left as it stood, by server id.
+  const [revalued, setRevalued] = useState<Record<string, number>>({});
   // The server a question stands over, and what this machine holds for it.
   const [armedServerId, setArmedServerId] = useState<string | null>(null);
   const [armedHeld, setArmedHeld] = useState<McpSecretsHeld>(NOTHING_HELD);
@@ -147,17 +149,23 @@ export function useServerSection(project: OpenProject, writes: ServerWrites): Se
       return;
     }
 
-    const serverId = await writes.saveServer(openServer?.id ?? null, form);
+    // A declaration left as it stood changes nothing in the file, so the values written are what asks the server again.
+    const isRevaluedOnly =
+      openServer !== null &&
+      Object.keys(secrets).length > 0 &&
+      serverReach(openServer) ===
+        serverReach({
+          id: openServer.id,
+          ...declaredServer(form),
+        });
+    const serverId = await writes.saveServer(openServer?.id ?? null, form, secrets);
 
-    /**
-     * The file first, then this machine. Only touched fields are written, an emptied one included (it removes the value
-     * from this machine); untouched fields survive a save.
-     */
-    await Promise.all(
-      Object.entries(secrets).map(([name, value]) =>
-        name === "" ? saveServerToken(serverId, value) : saveServerEnvValue(serverId, name, value),
-      ),
-    );
+    if (isRevaluedOnly) {
+      setRevalued((previous) => ({
+        ...previous,
+        [serverId]: (previous[serverId] ?? 0) + 1,
+      }));
+    }
 
     setEdits(null);
     setSecrets({});
@@ -169,6 +177,7 @@ export function useServerSection(project: OpenProject, writes: ServerWrites): Se
     openServer,
     form,
     held,
+    revalued,
     secrets,
     editSecret,
     armedServer,

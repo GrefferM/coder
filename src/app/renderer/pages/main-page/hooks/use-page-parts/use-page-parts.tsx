@@ -73,7 +73,7 @@ export function usePageParts(
   } = subjects;
   const machine = useProviders();
   /** Every declared server, looked up live; nothing is persisted. */
-  const servers = useServers(project.directory, project.config.servers);
+  const servers = useServers(project.directory, project.config.servers, section.revalued);
   /** The consent window, opened by «ЗАПУСТИТИ» over a line this machine has not agreed to. */
   const consent = useServerConsent(project.config.servers, servers.restart);
 
