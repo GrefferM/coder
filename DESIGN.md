@@ -1626,7 +1626,8 @@ read aloud** by itself while the speaker is lit, the moment it comes, in the mac
 after another in the order they ended (52f, 52h). An end that came before the widget opened, or
 before its sphere was chosen, is history and is not read, and neither is anything shown from the
 record. The widget reads this machine's speech again whenever it comes back, so a voice or hearing
-chosen in the main window reaches it. What stops a question or a reading stands as a line over the
+chosen in the main window reaches it; a question said is heard by whoever hears as its recording
+ends, so the first one said after such a change already goes to the hearing chosen. What stops a question or a reading stands as a line over the
 field (52j), one without an act going after 12 s.
 
 **The widget and the main window are one.** They hold one project — opened or closed in either, the

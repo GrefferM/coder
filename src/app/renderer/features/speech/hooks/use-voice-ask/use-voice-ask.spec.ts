@@ -220,6 +220,71 @@ describe("useVoiceAsk", () => {
     });
   });
 
+  it("has the recording heard by whoever hears as it ends, not as it began", async () => {
+    const invoke = heardAs("Прогони тести.");
+    const onHeard = vi.fn();
+    let held = hands({
+      onHeard,
+    });
+    const { result, rerender } = renderHook(() => useVoiceAsk(held));
+
+    await act(async () => result.current.press());
+
+    held = hands({
+      hearing: {
+        providerId: "openrouter",
+        providerName: "OpenRouter",
+        model: "openai/whisper-large-v3",
+      },
+      onHeard,
+    });
+    rerender();
+
+    await act(async () => result.current.press());
+    await waitFor(() => expect(onHeard).toHaveBeenCalled());
+
+    const [[, sound]] = invoke.mock.calls;
+
+    expect(sound).toMatchObject({
+      providerId: "openrouter",
+      model: "openai/whisper-large-v3",
+    });
+  });
+
+  it("lets a recording go, saying recognition is not set, when nobody hears any more as it ends", async () => {
+    const invoke = heardAs("Прогони тести.");
+    const onNote = vi.fn();
+    const onOpenSpeech = vi.fn();
+    let held = hands({
+      onNote,
+      onOpenSpeech,
+    });
+    const { result, rerender } = renderHook(() => useVoiceAsk(held));
+
+    await act(async () => result.current.press());
+
+    held = hands({
+      hearing: null,
+      onNote,
+      onOpenSpeech,
+    });
+    rerender();
+
+    await act(async () => result.current.press());
+
+    await waitFor(() =>
+      expect(onNote).toHaveBeenCalledWith({
+        words: SPEECH_NOT_SET_NOTE,
+        act: {
+          label: SPEECH_SECTION_ACT,
+          onPress: onOpenSpeech,
+        },
+      }),
+    );
+    expect(invoke).not.toHaveBeenCalledWith(HEAR_SPEECH_CHANNEL, expect.anything());
+    expect(result.current.standing).toBe("idle");
+  });
+
   it("says the microphone is shut, and its act opens the system's page", async () => {
     const invoke = heardAs("");
     const onNote = vi.fn();

@@ -142,7 +142,9 @@ The Electron shell and its renderer — `src/app`. Project-wide rules live in
     said into the field (4j) — the microphone, the recording metered every 100ms for the running wave
     (`soundLevel`, `levels`), macOS or the project's recognition model hearing it (`hearingChoice`
     takes macOS in its language where the machine chose it, else finds the model by its id, and
-    stands on nothing where it does not stand; a recording for macOS is decoded and laid again as WAV
+    stands on nothing where it does not stand; who hears is read as the recording ends, not as it
+    begins, since a window brought back for the recording reads its settings while it records; a
+    recording for macOS is decoded and laid again as WAV
     by `wavRecording`), and its words written after the
     draft through `heardIntoDraft` with the recording handed over as a `HeardClip` (its own id, sound,
     length and `wavePeaks`), which `useAgentChat` keeps under the field and, once the question goes,

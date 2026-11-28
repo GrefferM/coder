@@ -29,9 +29,21 @@ async function macSound(sound: HeardSound): Promise<HeardSound> {
   };
 }
 
+/** The line said where nobody hears, with the way to «Мовлення». */
+function notSetNote(onOpenSpeech: () => void): SpeechNote {
+  return {
+    words: SPEECH_NOT_SET_NOTE,
+    act: {
+      label: SPEECH_SECTION_ACT,
+      onPress: onOpenSpeech,
+    },
+  };
+}
+
 /**
  * A question said rather than typed (4j): the microphone records, the provider hears, and the words go to the field —
- * never further. Refusals go to the app's line; the field is not touched by any of them.
+ * never further. Who hears is read as the recording ends, since a window brought back for the recording reads what
+ * this machine hears with while it records. Refusals go to the app's line; the field is not touched by any of them.
  */
 export function useVoiceAsk(hands: VoiceAskHands): VoiceAsk {
   const [standing, setStanding] = useState<VoiceStanding>("idle");
@@ -80,13 +92,7 @@ export function useVoiceAsk(hands: VoiceAskHands): VoiceAsk {
     }
 
     if (code === SPEECH_NOT_SET) {
-      return {
-        words: SPEECH_NOT_SET_NOTE,
-        act: {
-          label: SPEECH_SECTION_ACT,
-          onPress: onOpenSpeech,
-        },
-      };
+      return notSetNote(onOpenSpeech);
     }
 
     return {
@@ -136,13 +142,7 @@ export function useVoiceAsk(hands: VoiceAskHands): VoiceAsk {
     const { hearing, onNote, onOpenSpeech } = held.current;
 
     if (hearing === null) {
-      onNote({
-        words: SPEECH_NOT_SET_NOTE,
-        act: {
-          label: SPEECH_SECTION_ACT,
-          onPress: onOpenSpeech,
-        },
-      });
+      onNote(notSetNote(onOpenSpeech));
 
       return;
     }
@@ -207,6 +207,16 @@ export function useVoiceAsk(hands: VoiceAskHands): VoiceAsk {
 
       recorder.current = null;
 
+      const hearer = held.current.hearing;
+
+      // Nobody hears any more: the recording is let go, and the line says where a hearer is chosen.
+      if (hearer === null) {
+        setStanding("idle");
+        held.current.onNote(notSetNote(held.current.onOpenSpeech));
+
+        return;
+      }
+
       const recorded = new Blob(chunks);
       const audio = new Uint8Array(await recorded.arrayBuffer());
       const mimeType = recordingType(made.mimeType);
@@ -215,8 +225,8 @@ export function useVoiceAsk(hands: VoiceAskHands): VoiceAsk {
         {
           audio,
           mimeType,
-          providerId: hearing.providerId,
-          model: hearing.model,
+          providerId: hearer.providerId,
+          model: hearer.model,
         },
         {
           id: crypto.randomUUID(),

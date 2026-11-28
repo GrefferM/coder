@@ -12,6 +12,10 @@ the same commit; the change that closes it removes the line.
 - A question said on the screen keeps its tracks on the «ВИ» card only while the window stands: the
   live stream outlives a reload of the window, its sound does not, and the card plays again only
   once the run is opened from the history, which reads them from the record.
+- The widget learns what this machine hears with only as its window comes back, and the key of ~
+  begins a recording in that same moment: where no hearing stood before and one was chosen in the
+  main window, the first press still says «Розпізнавання не налаштоване» and records nothing, and
+  the second records.
 - An agent whose model is a recognition model, written so by hand in `project.yaml`, is not stopped
   at its start: the picker never offers one, but nothing in `agentReadiness` refuses it, and its
   turn goes to the provider's chat as if the model could talk.
